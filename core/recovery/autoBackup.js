@@ -33,7 +33,6 @@ function registerAutoBackup(client){
       type:N.labels.critical,actor:entry.executorId||null,targetId:entry.targetId||null,
       evidence:`action=${entry.action}; secondary=${saved?.slot||"failed"}; recovery=${restore.ok?"attempted":"not applied"}; restoredChannels=${restore.restoredChannels?.length||0}; restoredRoles=${restore.restoredRoles?.length||0}; reason=${restore.reason||"none"}`
     }).catch(error=>console.error("[VORHEX] Recovery alert failed:",error));
-    if(recoverableDestructive.has(entry.action))scheduleReviewCapture(guild,"post-recovery state");
   });
 }
 module.exports={registerAutoBackup};
