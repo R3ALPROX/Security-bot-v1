@@ -4,7 +4,6 @@ const {saveManual,getSlots,restoreMissingStructure,verifySnapshot,promoteSeconda
 const slotChoices=[
   {name:"MAIN — latest verified",value:"main"},
   {name:"PREV — previous trusted",value:"previous"},
-  {name:"SECONDARY — untrusted review",value:"secondary"},
   {name:"MANUAL — moderator saved",value:"manual"}
 ];
 function stamp(s){return s?.capturedAt?new Date(s.capturedAt).toISOString():"empty";}
@@ -55,7 +54,7 @@ module.exports={
     await i.deferReply({ephemeral:true});
     const result=await restoreMissingStructure(guild,slot).catch(error=>({ok:false,reason:error.message}));
     if(!result.ok)return i.editReply("Recovery not applied. Source: "+slot.toUpperCase()+". Reason: "+(result.reason||"unknown"));
-    return i.editReply("Recovery attempt finished using "+slot.toUpperCase()+". Roles recreated: "+result.restoredRoles.length+"; channels recreated: "+result.restoredChannels.length+"; skipped: "+result.skipped.length+".\n\nThis restores missing roles/channels only; it does not restore messages, member role assignments, integrations, webhooks, or channel permission overwrites. Check the server permissions after recovery.");
+    return i.editReply("Recovery attempt finished using "+slot.toUpperCase()+". Roles recreated: "+result.restoredRoles.length+"; channels recreated: "+result.restoredChannels.length+"; skipped: "+result.skipped.length+".\n\nThis restores missing roles/channels and available permission overwrites only. It does not restore messages, member role assignments, integrations, webhooks, or deleted threads/forum posts. Check permissions after recovery.");
   }
  }
 };
