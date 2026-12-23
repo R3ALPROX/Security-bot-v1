@@ -70,7 +70,14 @@ async function capture(guild,{destructive=false,onlyIfMissing=false,reason="veri
     if(existing.ok&&db.main.integrityHash===existing.hash)return {slot:"main",trust:"VERIFIED",hash:existing.hash,existing:true};
   }
   const packed={...candidate,integrityHash:check.hash,verifiedAt:check.verifiedAt,reason};
-  if(destructive){db.secondary={...packed,trust:"UNTRUSTED_PENDING_REVIEW"};persist(guild.id,db);return {slot:"secondary",trust:db.secondary.trust,hash:check.hash};}
+  if(destructive){
+    const pending=db.secondary;
+    const pendingCheck=pending&&verifySnapshot(pending,guild.id);
+    if(pending?.trust==="UNTRUSTED_PENDING_REVIEW"&&pendingCheck?.ok&&pending.integrityHash===pendingCheck.hash)
+      return {slot:"secondary",trust:pending.trust,hash:pending.integrityHash,preserved:true};
+    db.secondary={...packed,trust:"UNTRUSTED_PENDING_REVIEW"};persist(guild.id,db);
+    return {slot:"secondary",trust:db.secondary.trust,hash:check.hash};
+  }
   if(db.main?.trust==="VERIFIED"){
     const oldCheck=verifySnapshot(db.main,guild.id);
     if(oldCheck.ok&&db.main.integrityHash===oldCheck.hash)db.previous=db.main;
@@ -146,8 +153,11 @@ async function restoreMissingStructure(guild,requestedSlot="main"){
   const roleIdMap=new Map();
   for(const saved of backup.roles){
     if(saved.name==="@everyone"){roleIdMap.set(saved.id,guild.id);continue;}
-    const existing=guild.roles.cache.find(r=>r.name===saved.name);
-    if(existing){roleIdMap.set(saved.id,existing.id);continue;}
+    const exact=guild.roles.cache.get(saved.id);
+    if(exact){roleIdMap.set(saved.id,exact.id);continue;}
+    const matches=guild.roles.cache.filter(r=>r.name===saved.name);
+    if(matches.size===1){roleIdMap.set(saved.id,matches.first().id);continue;}
+    if(matches.size>1){report.skipped.push({type:"role",name:saved.name,reason:"multiple same-name roles exist; refusing ambiguous mapping"});continue;}
     if(saved.managed){report.skipped.push({type:"role",name:saved.name,reason:"managed role cannot be recreated by the bot"});continue;}
     try{
       const role=await guild.roles.create({name:saved.name,color:saved.color,hoist:saved.hoist,mentionable:saved.mentionable,permissions:BigInt(saved.permissions),reason:"VORHEX verified backup recovery"});
@@ -157,8 +167,11 @@ async function restoreMissingStructure(guild,requestedSlot="main"){
   const sorted=[...backup.channels].sort((a,b)=>(a.type===4?-1:0)-(b.type===4?-1:0)||a.position-b.position);
   const channelIdMap=new Map();
   for(const saved of sorted){
-    const existing=guild.channels.cache.find(c=>c.type===saved.type&&c.name===saved.name);
-    if(existing){channelIdMap.set(saved.id,existing.id);continue;}
+    const exact=guild.channels.cache.get(saved.id);
+    if(exact&&exact.type===saved.type){channelIdMap.set(saved.id,exact.id);continue;}
+    const matches=guild.channels.cache.filter(c=>c.type===saved.type&&c.name===saved.name);
+    if(matches.size===1){channelIdMap.set(saved.id,matches.first().id);continue;}
+    if(matches.size>1){report.skipped.push({type:"channel",name:saved.name,reason:"multiple same-name channels exist; refusing ambiguous mapping"});continue;}
     try{
       const options={name:saved.name,type:saved.type,reason:"VORHEX verified backup recovery"};
       if(saved.type===4)options.permissionOverwrites=toOverwriteOptions(saved.permissionOverwrites,roleIdMap,guild);
