@@ -1,61 +1,43 @@
-const {ChannelType,PermissionFlagsBits}=require("discord.js");
+const {ChannelType,EmbedBuilder}=require("discord.js");
 const {N}=require("../identity/registry");
 const {getGuildConfig,updateGuildConfig}=require("../config/store");
-
-const states=new Map();
 const {getMonitoringState}=require("./monitor");
 
+const states=new Map();
+const COLORS={safe:0x64748b,watch:0xd6a84f,high:0xe58a42,critical:0xd94b55};
 function getState(guild){
-  let s=states.get(guild.id);
-  if(!s){
-    s={startedAt:Date.now(),incidents:0,blocked:0,snapshots:0,threat:"LOW",status:"PROTECTED",lastUpdate:0,events:[],latestSnapshot:null,latestIncident:null};
-    states.set(guild.id,s);
-  }
-  return s;
+  if(!states.has(guild.id))states.set(guild.id,{startedAt:Date.now(),incidents:0,blocked:0,snapshots:0,threat:"LOW",events:[],latestSnapshot:null,latestIncident:null});
+  return states.get(guild.id);
 }
-
-function fmt(ms){
-  const total=Math.max(0,Math.floor(ms/1000));
-  const d=Math.floor(total/86400),h=Math.floor(total%86400/3600),m=Math.floor(total%3600/60),s=total%60;
-  return d?(`${d}d ${String(h).padStart(2,"0")}h`):h?(`${h}h ${String(m).padStart(2,"0")}m`):`${m}m ${String(s).padStart(2,"0")}s`;
+function uptime(ms){
+  const n=Math.floor(Math.max(0,ms)/1000),d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60);
+  return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m";
 }
-
-function dashboardText(guild){
-  const s=getState(guild);
-  const m=getMonitoringState(guild);
-  const threat=s.threat;
-  const status=s.status;
-  return [
-    "╔══════════════════════════════╗",
-    "║          VORHEX              ║",
-    "╠══════════════════════════════╣",
-    `║ STATUS       ● ${status.padEnd(14)}║`,
-    `║ THREAT       ${threat.padEnd(14)}║`,
-    `║ INCIDENTS    ${String(s.incidents).padEnd(14)}║`,
-    `║ BLOCKED      ${String(s.blocked).padEnd(14)}║`,
-    `║ SNAPSHOTS    ${String(s.snapshots).padEnd(14)}║`,
-    `║ UPTIME       ${fmt(Date.now()-s.startedAt).padEnd(14)}║`,
-    `║ MONITOR      ${m.status.padEnd(14)}║`,
-    `║ LATENCY      ${String(m.latency)+"ms"}`.padEnd(31)+"║",
-    `║ MEMBERS      ${String(m.members).padEnd(14)}║`,
-    `║ BOTS         ${String(m.bots).padEnd(14)}║`,
-    `║ CHANNELS     ${String(m.channels).padEnd(14)}║`,
-    "╠══════════════════════════════╣",
-    "║ LIVE SECURITY FEED           ║",
-    ...(s.events.length?s.events.slice(-5).reverse().map(e=>`║ ${e.time} • ${e.text}`.slice(0,31).padEnd(30)+"║"):["║ No recent security events.   ║"]),
-    "╠══════════════════════════════╣",
-    "║ LATEST INCIDENT              ║",
-    `║ ${(s.latestIncident?.title||"None").slice(0,28).padEnd(28)} ║`,
-    "╠══════════════════════════════╣",
-    "║ RECOVERY BASELINE            ║",
-    `║ ${s.latestSnapshot?`Captured ${new Date(s.latestSnapshot.time).toLocaleTimeString()}`:"Waiting for snapshot"}`.slice(0,30).padEnd(30)+"║",
-    "╠══════════════════════════════╣",
-    "║          ● LIVE              ║",
-    `║ Last update ${new Date().toLocaleTimeString().padEnd(12)}║`,
-    "╚══════════════════════════════╝"
-  ].join("\n");
+function statusFor(m){
+  if(!m.lastCheck||Date.now()-m.lastCheck>90000)return "CHECKING";
+  return m.status==="HEALTHY"?"OPERATIONAL":"DEGRADED";
 }
-
+function buildEmbed(guild){
+  const s=getState(guild),m=getMonitoringState(guild),status=statusFor(m);
+  const color=s.threat==="CRITICAL"?COLORS.critical:s.threat==="HIGH"?COLORS.high:s.threat==="ELEVATED"?COLORS.watch:COLORS.safe;
+  const feed=s.events.slice(-4).reverse().map(e=>"• "+e.text+" · "+e.time).join("\n")||"No recent security events.";
+  const incident=s.latestIncident? s.latestIncident.title+" · "+s.latestIncident.severity:"No incidents recorded.";
+  const baseline=s.latestSnapshot?new Date(s.latestSnapshot.time).toISOString().replace("T"," ").slice(0,19)+" UTC":"Waiting for baseline";
+  return new EmbedBuilder()
+    .setColor(color)
+    .setAuthor({name:"VORHEX  /  SECURITY"})
+    .setDescription("**"+status+"**  ·  "+s.threat+" THREAT\n"+(status==="OPERATIONAL"?"Monitoring and protection services are running.":"Monitoring health is being checked or needs attention."))
+    .addFields(
+      {name:"SECURITY",value:"Incidents  **"+s.incidents+"**\nContained  **"+s.blocked+"**",inline:true},
+      {name:"SERVER",value:"Members  **"+m.members+"**\nBots checked  **"+m.bots+"**",inline:true},
+      {name:"SYSTEM",value:"Latency  **"+(Number.isFinite(m.latency)?m.latency+" ms":"—")+"**\nUptime  **"+uptime(Date.now()-s.startedAt)+"**",inline:true},
+      {name:"LIVE ACTIVITY",value:feed.slice(0,1024),inline:false},
+      {name:"LATEST INCIDENT",value:incident.slice(0,1024),inline:false},
+      {name:"RECOVERY BASELINE",value:baseline+"\nSnapshots recorded  **"+s.snapshots+"**",inline:false}
+    )
+    .setFooter({text:"VORHEX  •  Automated security telemetry  •  Refreshes every 15 seconds"})
+    .setTimestamp();
+}
 async function refresh(guild){
   const cfg=getGuildConfig(guild.id);
   if(!cfg.dashboard?.messageId||!cfg.dashboard?.channelId)return false;
@@ -63,72 +45,49 @@ async function refresh(guild){
   if(!ch?.isTextBased())return false;
   const msg=await ch.messages.fetch(cfg.dashboard.messageId).catch(()=>null);
   if(!msg)return false;
-  getState(guild).lastUpdate=Date.now();
-  await msg.edit({content:"```\n"+dashboardText(guild)+"\n```"}).catch(()=>{});
+  await msg.edit({content:null,embeds:[buildEmbed(guild)]}).catch(()=>{});
   return true;
 }
-
 async function ensureDashboard(guild){
   const cfg=getGuildConfig(guild.id);
   let ch=cfg.dashboard?.channelId?guild.channels.cache.get(cfg.dashboard.channelId):null;
   if(!ch)ch=guild.channels.cache.find(c=>c.name==="vorhex-dashboard"&&c.type===ChannelType.GuildText);
-  if(!ch)ch=await guild.channels.create({
-    name:"vorhex-dashboard",
-    type:ChannelType.GuildText,
-    reason:"VORHEX automatic live dashboard initialization"
-  });
-  const state=getState(guild);
-  if(!state.startedAt)state.startedAt=Date.now();
+  if(!ch)ch=await guild.channels.create({name:"vorhex-dashboard",type:ChannelType.GuildText,reason:"VORHEX live security dashboard"});
+  const s=getState(guild);
   let msg=cfg.dashboard?.messageId?await ch.messages.fetch(cfg.dashboard.messageId).catch(()=>null):null;
-  if(!msg)msg=await ch.send({content:"```\n"+dashboardText(guild)+"\n```"});
+  if(!msg)msg=await ch.send({embeds:[buildEmbed(guild)]});
   updateGuildConfig(guild.id,{dashboard:{channelId:ch.id,messageId:msg.id}});
   await refresh(guild);
   return {channel:ch,message:msg};
 }
-
 function started(guild,snapshotCount=1){
-  const s=getState(guild);
-  s.startedAt=s.startedAt||Date.now();
-  s.snapshots=Math.max(s.snapshots,snapshotCount);
-  s.status="PROTECTED";
-  s.threat="LOW";
+  const s=getState(guild);s.startedAt=s.startedAt||Date.now();s.snapshots=Math.max(s.snapshots,snapshotCount);s.threat="LOW";
 }
-
 function recordIncident(guild,severity,incident={}){
   const s=getState(guild);s.incidents++;
   if(severity===N.labels.critical)s.threat="CRITICAL";
   else if(severity===N.labels.high&&s.threat!=="CRITICAL")s.threat="HIGH";
   else if(severity===N.labels.medium&&s.threat==="LOW")s.threat="ELEVATED";
   s.latestIncident={title:incident.title||"Security event",severity,time:Date.now()};
-  s.events.push({time:new Date().toLocaleTimeString(),text:(incident.title||"Security event")+" • "+severity});
-  if(s.events.length>20)s.events.shift();
-  void refresh(guild);
+  s.events.push({time:new Date().toLocaleTimeString(),text:(incident.title||"Security event")+" · "+severity});
+  if(s.events.length>20)s.events.shift();void refresh(guild);
 }
-
-function recordLiveEvent(guild,text){const s=getState(guild);s.events.push({time:new Date().toLocaleTimeString(),text:String(text).slice(0,100)});if(s.events.length>20)s.events.shift();void refresh(guild);}
-
+function recordLiveEvent(guild,text){
+  const s=getState(guild);s.events.push({time:new Date().toLocaleTimeString(),text:String(text).slice(0,120)});
+  if(s.events.length>20)s.events.shift();void refresh(guild);
+}
 function recordBlocked(guild){
-  const s=getState(guild);s.blocked++;s.threat=s.threat==="CRITICAL"?"CRITICAL":"ELEVATED";void refresh(guild);
+  const s=getState(guild);s.blocked++;if(s.threat==="LOW")s.threat="ELEVATED";void refresh(guild);
 }
-
 function recordSnapshot(guild,snapshot){
-  const s=getState(guild);s.snapshots++;s.latestSnapshot={time:snapshot?.time||Date.now()};recordLiveEvent(guild,"Automatic recovery snapshot captured");
+  const s=getState(guild);s.snapshots++;s.latestSnapshot={time:snapshot?.time||Date.now()};recordLiveEvent(guild,"Recovery snapshot captured");
 }
-
 function recoverThreat(guild){
-  const s=getState(guild);
-  if(s.threat!=="CRITICAL")s.threat="LOW";
-  s.status="PROTECTED";
-  void refresh(guild);
+  const s=getState(guild);s.threat="LOW";void refresh(guild);
 }
-
 function startLiveTicker(client){
-  setInterval(()=>{
-    for(const guild of client.guilds.cache.values()){
-      const cfg=getGuildConfig(guild.id);
-      if(cfg.security?.initialized&&cfg.security?.enabled)void refresh(guild);
-    }
-  },15000).unref();
+  setInterval(()=>{for(const guild of client.guilds.cache.values()){
+    const cfg=getGuildConfig(guild.id);if(cfg.security?.initialized&&cfg.security?.enabled)void refresh(guild);
+  }},15000).unref();
 }
-
 module.exports={ensureDashboard,started,recordIncident,recordLiveEvent,recordBlocked,recordSnapshot,recoverThreat,startLiveTicker};
