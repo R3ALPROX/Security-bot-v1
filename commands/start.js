@@ -18,6 +18,6 @@ module.exports={
     updateGuildConfig(guild.id,{security:{initialized:true,enabled:true,logChannelId:ch.id},canary:{channelId:canary.id,marker:"SECURITY-CANARY"},organization:{product:N.product.name,ownerId:guild.ownerId}});
     started(guild,1);
     await ensureDashboard(guild);
-    await i.reply({content:`${N.product.name} is now fully automatic.\\n\\nOnly /start is required.\\nLive dashboard: <#${(require("../core/config/store").getGuildConfig(guild.id).dashboard.channelId)}>\\nSecurity logs: ${ch}\\nBaseline snapshot: captured`,ephemeral:true});
+    await i.reply({content:`${N.product.name} is now fully automatic.\n\nOnly /start is required.\nLive dashboard: <#${(require("../core/config/store").getGuildConfig(guild.id).dashboard.channelId)}>\nSecurity logs: ${ch}\nBaseline snapshot: captured`,ephemeral:true});
   }
 };
