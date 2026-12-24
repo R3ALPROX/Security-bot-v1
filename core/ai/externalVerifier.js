@@ -17,7 +17,7 @@ function sanitize(value,depth=0){
   return value;
 }
 
-function disabled(reason="GPT 2.1 is unavailable"){
+function disabled(reason="External AI verification is unavailable"){
   return {enabled:false,available:false,authority:N.ai.external.authority,canAct:false,canExecuteTools:false,canApproveActions:false,verdict:"UNAVAILABLE",confidence:0,reason};
 }
 
@@ -64,7 +64,7 @@ function verifyWithRealtimeSocket(observation,options={}){
       try{socket?.close();}catch{}
       resolve({enabled:true,available:!!result,authority:N.ai.external.authority,canAct:false,canExecuteTools:false,canApproveActions:false,model,...result});
     };
-    const timer=setTimeout(()=>finish({verdict:"REVIEW",confidence:0,rationale:"GPT 2.1 verification timed out.",indicators:[],error:"timeout"}),timeoutMs);
+    const timer=setTimeout(()=>finish({verdict:"REVIEW",confidence:0,rationale:"External AI verification timed out.",indicators:[],error:"timeout"}),timeoutMs);
     try{
       socket=new WebSocket(`${url}?model=${encodeURIComponent(model)}`,{headers:{Authorization:`Bearer ${apiKey}`,"OpenAI-Safety-Identifier":"security-bot-external-verifier"}});
       socket.on("open",()=>{
@@ -76,17 +76,17 @@ function verifyWithRealtimeSocket(observation,options={}){
         let event;try{event=JSON.parse(data.toString());}catch{return;}
         if(event.type==="response.output_text.delta")output+=event.delta||"";
         if(event.type==="response.done")finish(parseVerdict(output));
-        if(event.type==="error")finish({verdict:"REVIEW",confidence:0,rationale:"GPT 2.1 returned an API error.",indicators:[],error:event.error?.message||"realtime_api_error"});
+        if(event.type==="error")finish({verdict:"REVIEW",confidence:0,rationale:"External AI verifier returned an API error.",indicators:[],error:event.error?.message||"realtime_api_error"});
       });
-      socket.on("error",error=>finish({verdict:"REVIEW",confidence:0,rationale:"GPT 2.1 connection failed.",indicators:[],error:error.message}));
-      socket.on("close",()=>{if(!settled)finish({verdict:"REVIEW",confidence:0,rationale:"GPT 2.1 connection closed before a verdict was received.",indicators:[],error:"socket_closed"});});
-    }catch(error){finish({verdict:"REVIEW",confidence:0,rationale:"GPT 2.1 could not be initialized.",indicators:[],error:error.message});}
+      socket.on("error",error=>finish({verdict:"REVIEW",confidence:0,rationale:"External AI verification connection failed.",indicators:[],error:error.message}));
+      socket.on("close",()=>{if(!settled)finish({verdict:"REVIEW",confidence:0,rationale:"External AI verification connection closed before a verdict was received.",indicators:[],error:"socket_closed"});});
+    }catch(error){finish({verdict:"REVIEW",confidence:0,rationale:"External AI verification could not be initialized.",indicators:[],error:error.message});}
   });
 }
 
 async function verify(observation={},options={}){
   const mode=process.env.EXTERNAL_VERIFIER_ENABLED;
-  if(mode==="false"||mode==="0")return disabled("GPT 2.1 automatic verification is disabled");
+  if(mode==="false"||mode==="0")return disabled("External AI verification is disabled");
   return verifyWithRealtimeSocket(observation,options);
 }
 
