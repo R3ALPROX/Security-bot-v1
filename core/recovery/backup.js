@@ -24,7 +24,7 @@ function persist(guildId,value){
 function hash(value){
   const core={schema:value.schema,guildId:value.guildId,guildName:value.guildName,capturedAt:value.capturedAt,roles:value.roles,channels:value.channels};
   const data=JSON.stringify(core);
-  const key=process.env.VORHEX_BACKUP_HMAC_KEY;
+  const key=process.env.Security Bot_BACKUP_HMAC_KEY;
   return key?crypto.createHmac("sha256",key).update(data).digest("hex"):crypto.createHash("sha256").update(data).digest("hex");
 }
 function snapshot(guild){
@@ -160,7 +160,7 @@ async function restoreMissingStructure(guild,requestedSlot="main"){
     if(matches.size>1){report.skipped.push({type:"role",name:saved.name,reason:"multiple same-name roles exist; refusing ambiguous mapping"});continue;}
     if(saved.managed){report.skipped.push({type:"role",name:saved.name,reason:"managed role cannot be recreated by the bot"});continue;}
     try{
-      const role=await guild.roles.create({name:saved.name,color:saved.color,hoist:saved.hoist,mentionable:saved.mentionable,permissions:BigInt(saved.permissions),reason:"VORHEX verified backup recovery"});
+      const role=await guild.roles.create({name:saved.name,color:saved.color,hoist:saved.hoist,mentionable:saved.mentionable,permissions:BigInt(saved.permissions),reason:"Security Bot verified backup recovery"});
       roleIdMap.set(saved.id,role.id);report.restoredRoles.push({name:saved.name,id:role.id});
     }catch(error){report.skipped.push({type:"role",name:saved.name,reason:error.message});}
   }
@@ -173,7 +173,7 @@ async function restoreMissingStructure(guild,requestedSlot="main"){
     if(matches.size===1){channelIdMap.set(saved.id,matches.first().id);continue;}
     if(matches.size>1){report.skipped.push({type:"channel",name:saved.name,reason:"multiple same-name channels exist; refusing ambiguous mapping"});continue;}
     try{
-      const options={name:saved.name,type:saved.type,reason:"VORHEX verified backup recovery"};
+      const options={name:saved.name,type:saved.type,reason:"Security Bot verified backup recovery"};
       if(saved.type===4)options.permissionOverwrites=toOverwriteOptions(saved.permissionOverwrites,roleIdMap,guild);
       else{
         const parent= saved.parentId ? (channelIdMap.get(saved.parentId)||guild.channels.cache.get(saved.parentId)?.id) : null;
