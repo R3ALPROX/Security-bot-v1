@@ -28,7 +28,7 @@ async function monitorGuild(guild){
     s.lastCheck=Date.now();
     s.healthy=false;
     s.errors++;
-    console.error(`[VORHEX] Dashboard monitor failed for ${guild.id}:`,error);
+    console.error(`[Security Bot] Dashboard monitor failed for ${guild.id}:`,error);
     return getMonitoringState(guild);
   }
 }
