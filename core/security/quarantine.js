@@ -9,7 +9,7 @@ async function ensureRole(guild){
     role=await guild.roles.create({
       name:N.roles.quarantine,
       permissions:[],
-      reason:"VORHEX immediate join quarantine"
+      reason:"Security Bot immediate join quarantine"
     });
   }
   return role;
@@ -67,8 +67,8 @@ async function release(member){
     .map(id=>member.guild.roles.cache.get(id))
     .filter(r=>r?.editable&&r.id!==role.id&&r.id!==member.guild.id);
 
-  if(restorable.length) await member.roles.add(restorable,"VORHEX verification passed");
-  if(member.roles.cache.has(role.id)) await member.roles.remove(role,"VORHEX verification passed");
+  if(restorable.length) await member.roles.add(restorable,"Security Bot verification passed");
+  if(member.roles.cache.has(role.id)) await member.roles.remove(role,"Security Bot verification passed");
 
   roleSnapshots.delete(key);
   return true;
