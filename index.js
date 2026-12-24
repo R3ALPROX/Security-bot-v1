@@ -39,7 +39,7 @@ setInterval(()=>{for(const guild of client.guilds.cache.values()){const cfg=getG
 if(!process.env.DISCORD_TOKEN)throw new Error("DISCORD_TOKEN is required");
 client.login(process.env.DISCORD_TOKEN);
 
-const consoleInterface=readline.createInterface({input:process.stdin,output:process.stdout,prompt:"VORHEX> "});
+const consoleInterface=readline.createInterface({input:process.stdin,output:process.stdout,prompt:"SECURITY> "});
 consoleInterface.on("line",async input=>{
   const parts=input.trim().split(/\\s+/);
   const command=(parts.shift()||"").toLowerCase();
@@ -57,7 +57,7 @@ consoleInterface.on("line",async input=>{
     }
     const guild=client.guilds.cache.get(guildId)||await client.guilds.fetch(guildId).catch(()=>null);
     if(!guild){
-      console.log("Guild not found or VORHEX is not a member.");
+      console.log("Guild not found or bot is not a member.");
       consoleInterface.prompt();
       return;
     }
