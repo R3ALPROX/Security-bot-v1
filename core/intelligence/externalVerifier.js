@@ -14,7 +14,7 @@ async function verify(observation={},options={}) {
   }
 
   // Fail closed until an explicitly configured external transport is available.
-  // VORHEX never depends on this advisory verifier for startup or security actions.
+  // The bot never depends on this advisory verifier for startup or security actions.
   return {
     enabled:true,
     available:false,
