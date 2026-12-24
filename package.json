@@ -1,7 +1,7 @@
 {
-  "name": "vorhex",
+  "name": "security-bot-v1",
   "version": "3.1.0",
-  "description": "KRYPTBLADE defensive Discord security system",
+  "description": "Autonomous defensive Discord security system",
   "main": "index.js",
   "scripts": {"start":"node index.js","test":"node --test"},
   "dependencies": {"discord.js":"^14.16.3","dotenv":"^16.4.5","ws":"^8.18.3"},
