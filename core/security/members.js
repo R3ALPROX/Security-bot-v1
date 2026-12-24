@@ -2,7 +2,7 @@ const {ActionRowBuilder,ButtonBuilder,ButtonStyle}=require("discord.js");
 const {quarantine,release}=require("./quarantine");
 const {inspect,getProfile}=require("./verification");
 
-const HUMAN_VERIFY_ID="vorhex:verify-human";
+const HUMAN_VERIFY_ID="security:verify-human";
 
 async function handleJoin(member){
   try{
@@ -27,13 +27,13 @@ async function handleJoin(member){
     );
 
     await member.send({
-      content:"VORHEX has temporarily quarantined your account while it verifies this server join. Press Verify to confirm that you are a human account.",
+      content:"Security Bot has temporarily quarantined your account while it verifies this server join. Press Verify to confirm that you are a human account.",
       components:[row]
     }).catch(()=>{});
 
     return {...profile,released:false};
   }catch(error){
-    console.error("[VORHEX] Failed to verify new member:",error);
+    console.error("[Security Bot] Failed to verify new member:",error);
     return null;
   }
 }
@@ -46,7 +46,7 @@ async function handleHumanVerification(interaction){
 
   const profile=getProfile(member.guild.id,member.id);
   if(!profile||profile.isBot){
-    await interaction.reply({content:"Verification state is invalid. VORHEX will keep this account quarantined for review.",ephemeral:true}).catch(()=>{});
+    await interaction.reply({content:"Verification state is invalid. Security Bot will keep this account quarantined for review.",ephemeral:true}).catch(()=>{});
     return true;
   }
 
@@ -54,7 +54,7 @@ async function handleHumanVerification(interaction){
   await interaction.reply({
     content:released
       ?"Human verification completed. Your previous roles have been restored."
-      :"VORHEX could not restore the previous roles. The account remains protected.",
+      :"Security Bot could not restore the previous roles. The account remains protected.",
     ephemeral:true
   }).catch(()=>{});
 
