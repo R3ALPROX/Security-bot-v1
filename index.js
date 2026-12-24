@@ -41,7 +41,7 @@ client.login(process.env.DISCORD_TOKEN);
 
 const consoleInterface=readline.createInterface({input:process.stdin,output:process.stdout,prompt:"SECURITY> "});
 consoleInterface.on("line",async input=>{
-  const parts=input.trim().split(/\\s+/);
+  const parts=input.trim().split(/\s+/);
   const command=(parts.shift()||"").toLowerCase();
   if(command==="leave"){
     const guildId=parts[0];
@@ -50,7 +50,7 @@ consoleInterface.on("line",async input=>{
       consoleInterface.prompt();
       return;
     }
-    if(!/^\\d{17,20}$/.test(guildId)){
+    if(!/^\d{17,20}$/.test(guildId)){
       console.log("Invalid Discord guild ID.");
       consoleInterface.prompt();
       return;
