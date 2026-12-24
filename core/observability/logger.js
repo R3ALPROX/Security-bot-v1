@@ -8,7 +8,7 @@ async function sendLog(guild,incident){
   const channelId=getGuildConfig(guild.id).security?.logChannelId;
   if(!channelId)return false;
   const channel=guild.channels.cache.get(channelId)||await guild.channels.fetch(channelId).catch(()=>null);
-  if(!channel?.isTextBased?.()||!channel.messages?.send)return false;
+  if(!channel?.isTextBased?.()||typeof channel.send!=="function")return false;
   await channel.send({embeds:[incidentEmbed(incident)]});
   return true;
 }
