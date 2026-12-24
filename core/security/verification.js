@@ -1,4 +1,9 @@
-const profiles=new Map();
+const fs=require("node:fs");
+const path=require("node:path");
+const profileFile=path.join(process.cwd(),"data","join-verification.json");
+function loadProfiles(){try{return new Map(Object.entries(JSON.parse(fs.readFileSync(profileFile,"utf8"))));}catch{return new Map();}}
+const profiles=loadProfiles();
+function persistProfiles(){fs.mkdirSync(path.dirname(profileFile),{recursive:true});const tmp=profileFile+`.${process.pid}.tmp`;fs.writeFileSync(tmp,JSON.stringify(Object.fromEntries(profiles),null,2),{mode:0o600});fs.renameSync(tmp,profileFile);}
 
 async function inspect(member){
   const user=await member.user.fetch(true).catch(()=>member.user);
@@ -37,6 +42,7 @@ async function inspect(member){
   }
 
   profiles.set(`${member.guild.id}:${member.id}`,profile);
+  persistProfiles();
   return profile;
 }
 
@@ -46,6 +52,7 @@ function getProfile(guildId,memberId){
 
 function remove(guildId,memberId){
   profiles.delete(`${guildId}:${memberId}`);
+  persistProfiles();
 }
 
 module.exports={inspect,getProfile,remove};
