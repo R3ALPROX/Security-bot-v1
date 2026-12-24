@@ -10,7 +10,7 @@ function decide(observation={}){
   if(observation.newAccount)signals.push({weight:15,reason:"new account"});
   if(observation.verified===true)signals.push({weight:-25,reason:"verified provenance"});
   const result=assess(signals);
-  return{...result,feature:N.features.localSupremeAI,decisionId:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,authority:"local"};
+  return{...result,feature:N.features.localAIEngine,decisionId:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,authority:"local"};
 }
 
 async function decideWithExternalVerification(observation={},options={}){
@@ -19,7 +19,7 @@ async function decideWithExternalVerification(observation={},options={}){
   return {
     ...local,
     externalVerification:external,
-    actionAuthority:"local_supreme_ai_and_policy_only",
+    actionAuthority:"local_ai_engine_and_policy_only",
     externalCanAct:false,
     externalCanApproveActions:false
   };
