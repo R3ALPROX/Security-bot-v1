@@ -1,10 +1,13 @@
 const {ActionRowBuilder,ButtonBuilder,ButtonStyle}=require("discord.js");
 const {quarantine,release}=require("./quarantine");
 const {inspect,getProfile}=require("./verification");
+const {getGuildConfig}=require("../config/store");
 
-const HUMAN_VERIFY_ID="security:verify-human";
+const HUMAN_VERIFY_PREFIX="security:verify-human:";
 
 async function handleJoin(member){
+  const cfg=getGuildConfig(member.guild.id);
+  if(!cfg.security?.initialized||!cfg.security?.enabled)return null;
   try{
     const quarantineResult=await quarantine(member);
     if(!quarantineResult)return null;
@@ -21,7 +24,7 @@ async function handleJoin(member){
 
     const row=new ActionRowBuilder().addComponents(
       new ButtonBuilder()
-        .setCustomId(HUMAN_VERIFY_ID)
+        .setCustomId(HUMAN_VERIFY_PREFIX+member.guild.id)
         .setLabel("Verify")
         .setStyle(ButtonStyle.Success)
     );
@@ -39,10 +42,12 @@ async function handleJoin(member){
 }
 
 async function handleHumanVerification(interaction){
-  if(interaction.customId!==HUMAN_VERIFY_ID)return false;
+  if(!interaction.customId?.startsWith(HUMAN_VERIFY_PREFIX))return false;
 
-  const member=await interaction.guild?.members.fetch(interaction.user.id).catch(()=>null);
-  if(!member)return false;
+  const guildId=interaction.customId.slice(HUMAN_VERIFY_PREFIX.length);
+  const guild=await interaction.client.guilds.fetch(guildId).catch(()=>null);
+  const member=await guild?.members.fetch(interaction.user.id).catch(()=>null);
+  if(!member){await interaction.reply({content:"This verification session is no longer available. Please contact a server moderator.",ephemeral:true}).catch(()=>{});return true;}
 
   const profile=getProfile(member.guild.id,member.id);
   if(!profile||profile.isBot){
