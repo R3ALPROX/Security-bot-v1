@@ -25,7 +25,7 @@ function buildEmbed(guild){
   const baseline=s.latestSnapshot?new Date(s.latestSnapshot.time).toISOString().replace("T"," ").slice(0,19)+" UTC":"Waiting for baseline";
   return new EmbedBuilder()
     .setColor(color)
-    .setAuthor({name:"VORHEX  /  SECURITY"})
+    .setAuthor({name:"SECURITY  /  MONITOR"})
     .setDescription("**"+status+"**  ·  "+s.threat+" THREAT\n"+(status==="OPERATIONAL"?"Monitoring and protection services are running.":"Monitoring health is being checked or needs attention."))
     .addFields(
       {name:"SECURITY",value:"Incidents  **"+s.incidents+"**\nContained  **"+s.blocked+"**",inline:true},
@@ -35,7 +35,7 @@ function buildEmbed(guild){
       {name:"LATEST INCIDENT",value:incident.slice(0,1024),inline:false},
       {name:"RECOVERY BASELINE",value:baseline+"\nSnapshots recorded  **"+s.snapshots+"**",inline:false}
     )
-    .setFooter({text:"VORHEX  •  Automated security telemetry  •  Refreshes every 15 seconds"})
+    .setFooter({text:"Automated security telemetry  •  Refreshes every 15 seconds"})
     .setTimestamp();
 }
 async function refresh(guild){
@@ -51,8 +51,8 @@ async function refresh(guild){
 async function ensureDashboard(guild){
   const cfg=getGuildConfig(guild.id);
   let ch=cfg.dashboard?.channelId?guild.channels.cache.get(cfg.dashboard.channelId):null;
-  if(!ch)ch=guild.channels.cache.find(c=>c.name==="vorhex-dashboard"&&c.type===ChannelType.GuildText);
-  if(!ch)ch=await guild.channels.create({name:"vorhex-dashboard",type:ChannelType.GuildText,reason:"VORHEX live security dashboard"});
+  if(!ch)ch=guild.channels.cache.find(c=>c.name==="security-dashboard"&&c.type===ChannelType.GuildText);
+  if(!ch)ch=await guild.channels.create({name:"security-dashboard",type:ChannelType.GuildText,reason:"Live security dashboard"});
   const s=getState(guild);
   let msg=cfg.dashboard?.messageId?await ch.messages.fetch(cfg.dashboard.messageId).catch(()=>null):null;
   if(!msg)msg=await ch.send({embeds:[buildEmbed(guild)]});
