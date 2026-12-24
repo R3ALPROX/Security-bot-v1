@@ -44,10 +44,10 @@ function registerDefense(client){
     else if(suspiciousLink&&count>=4)reason="link spam burst";
     if(!reason)return;
 
-    const result=await contain(message.guild,message.author.id,"VORHEX anti-spam: "+reason);
+    const result=await contain(message.guild,message.author.id,"Security Bot anti-spam: "+reason);
     await alert(message.guild,{
       title:"Anti-spam containment",
-      description:"VORHEX detected a message burst and attempted containment.",
+      description:"Security Bot detected a message burst and attempted containment.",
       type:N.labels.security,
       severity:N.labels.high,
       actor:message.author.id,
@@ -65,10 +65,10 @@ function registerDefense(client){
     const perAction=pushWindow(destructiveWindows,guild.id+":"+entry.executorId+":"+entry.action,12000);
     if(count<2&&perAction<2)return;
 
-    const result=await contain(guild,entry.executorId,"VORHEX anti-nuke: destructive audit-log burst");
+    const result=await contain(guild,entry.executorId,"Security Bot anti-nuke: destructive audit-log burst");
     await critical(guild,{
       title:"Anti-nuke containment triggered",
-      description:"Multiple destructive audit-log actions occurred in a short window. VORHEX attempted to contain the executor.",
+      description:"Multiple destructive audit-log actions occurred in a short window. Security Bot attempted to contain the executor.",
       type:N.labels.critical,
       actor:entry.executorId,
       action:result.action||"review",
