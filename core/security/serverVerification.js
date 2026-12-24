@@ -26,7 +26,7 @@ async function verifyAllGuilds(client){
     try{
       results.push(await verifyGuild(guild));
     }catch(error){
-      console.error(`[VORHEX] Server verification failed for ${guild.id}:`,error);
+      console.error(`[Security Bot] Server verification failed for ${guild.id}:`,error);
     }
   }
   return results;
