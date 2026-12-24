@@ -24,7 +24,7 @@ function persist(guildId,value){
 function hash(value){
   const core={schema:value.schema,guildId:value.guildId,guildName:value.guildName,capturedAt:value.capturedAt,roles:value.roles,channels:value.channels};
   const data=JSON.stringify(core);
-  const key=process.env.Security Bot_BACKUP_HMAC_KEY;
+  const key=process.env.BACKUP_HMAC_KEY;
   return key?crypto.createHmac("sha256",key).update(data).digest("hex"):crypto.createHash("sha256").update(data).digest("hex");
 }
 function snapshot(guild){
