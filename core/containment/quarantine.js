@@ -16,9 +16,9 @@ async function ensureQuarantineRole(guild,reason){
   const results=await Promise.allSettled(channels.map(channel=>channel.permissionOverwrites.edit(role.id,{
     ViewChannel:false,SendMessages:false,SendMessagesInThreads:false,CreatePublicThreads:false,
     CreatePrivateThreads:false,Connect:false,Speak:false,AddReactions:false,UseApplicationCommands:false
-  },{reason:"VORHEX containment lockdown"})));
+  },{reason:"Security Bot containment lockdown"})));
   const failures=results.filter(r=>r.status==="rejected").length;
-  if(failures)console.error(`[VORHEX] Quarantine role lockdown incomplete in ${failures}/${channels.length} channels for ${guild.id}`);
+  if(failures)console.error(`[Security Bot] Quarantine role lockdown incomplete in ${failures}/${channels.length} channels for ${guild.id}`);
   return role;
 }
 async function quarantine(guild,id,reason){
