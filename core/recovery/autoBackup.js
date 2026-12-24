@@ -7,7 +7,7 @@ const recoverableDestructive=new Set([AuditLogEvent.ChannelDelete,AuditLogEvent.
 const evidenceOnlyDestructive=new Set([AuditLogEvent.WebhookDelete,AuditLogEvent.MemberBanAdd,AuditLogEvent.MemberKick,AuditLogEvent.IntegrationDelete]);
 const timers=new Map();
 async function safeCapture(guild,opts){
-  try{return await capture(guild,opts);}catch(error){console.error("[VORHEX] Backup failed:",guild.id,error);}
+  try{return await capture(guild,opts);}catch(error){console.error("[Security Bot] Backup failed:",guild.id,error);}
 }
 function scheduleReviewCapture(guild,reason){
   const old=timers.get(guild.id);if(old)clearTimeout(old);
@@ -32,7 +32,7 @@ function registerAutoBackup(client){
       description:recoverableDestructive.has(entry.action)?"A channel/role deletion triggered secondary evidence capture and a verified MAIN structural recovery attempt.":"A destructive event was recorded in SECONDARY; automatic structure recovery was skipped for this event type.",
       type:N.labels.critical,actor:entry.executorId||null,targetId:entry.targetId||null,
       evidence:`action=${entry.action}; secondary=${saved?.slot||"failed"}; recovery=${restore.ok?"attempted":"not applied"}; restoredChannels=${restore.restoredChannels?.length||0}; restoredRoles=${restore.restoredRoles?.length||0}; reason=${restore.reason||"none"}`
-    }).catch(error=>console.error("[VORHEX] Recovery alert failed:",error));
+    }).catch(error=>console.error("[Security Bot] Recovery alert failed:",error));
   });
 }
 module.exports={registerAutoBackup};
