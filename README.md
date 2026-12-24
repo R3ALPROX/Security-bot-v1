@@ -1,16 +1,16 @@
-# VORHEX
+# Security bot v1
 
-**KRYPTBLADE autonomous Discord security system.**
+** autonomous Discord security system.**
 
 ## Operating model
 
-VORHEX is designed to be **start-only for humans**. The only slash command is `/start`. After initialization, monitoring, analysis, verification, containment, recovery, alerts and incident logging run automatically.
+Security bot is designed to be **start-only for humans**. The only slash command is `/start`. After initialization, monitoring, analysis, verification, containment, recovery, alerts and incident logging run automatically.
 
 **Pipeline:** Observer → Identity → Local Supreme AI → Independent GPT 2.1 verification → Policy Gate → Containment → Recovery → Incident Reporting.
 
 The two AI layers are deliberately separated:
 
-- **Local Supreme AI** — VORHEX's primary decision, policy and action authority.
+- **Local Supreme AI** — security bot's primary decision, policy and action authority.
 - **GPT 2.1** — independent external verification. It analyzes supplied defensive evidence using its own reasoning, but can never execute tools, approve actions, or directly control Discord.
 
 GPT 2.1 is automatically used when `OPENAI_API_KEY` is configured. Set `VORHEX_EXTERNAL_VERIFIER=false` only if external verification must be disabled.
@@ -45,4 +45,4 @@ Node.js 20+ is required.
 
 ## Important Discord limits
 
-VORHEX cannot override Discord role hierarchy, protected-owner rules, missing permissions, API latency, or information Discord does not expose. `Administrator` is powerful but does not remove Discord hierarchy constraints. Automatic detection is fail-safe, not magically zero-latency.
+Security bot cannot override Discord role hierarchy, protected-owner rules, missing permissions, API latency, or information Discord does not expose. `Administrator` is powerful but does not remove Discord hierarchy constraints. Automatic detection is fail-safe, not magically zero-latency.
