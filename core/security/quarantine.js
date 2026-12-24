@@ -1,7 +1,12 @@
+const fs=require("node:fs");
+const path=require("node:path");
 const {PermissionFlagsBits}=require("discord.js");
 const {N}=require("../identity/registry");
 
-const roleSnapshots=new Map();
+const snapshotFile=path.join(process.cwd(),"data","join-quarantine.json");
+function loadSnapshots(){try{return new Map(Object.entries(JSON.parse(fs.readFileSync(snapshotFile,"utf8"))).filter(([,ids])=>Array.isArray(ids)));}catch{return new Map();}}
+const roleSnapshots=loadSnapshots();
+function persistSnapshots(){fs.mkdirSync(path.dirname(snapshotFile),{recursive:true});const tmp=snapshotFile+`.${process.pid}.tmp`;fs.writeFileSync(tmp,JSON.stringify(Object.fromEntries(roleSnapshots),null,2),{mode:0o600});fs.renameSync(tmp,snapshotFile);}
 
 async function ensureRole(guild){
   let role=guild.roles.cache.find(r=>r.name===N.roles.quarantine);
@@ -40,6 +45,7 @@ async function quarantine(member,reason="Immediate join quarantine"){
   );
 
   roleSnapshots.set(`${member.guild.id}:${member.id}`,[...removableRoles.keys()]);
+  persistSnapshots();
 
   if(removableRoles.size) await member.roles.remove(removableRoles,reason);
   await member.roles.add(role,reason);
@@ -71,6 +77,7 @@ async function release(member){
   if(member.roles.cache.has(role.id)) await member.roles.remove(role,"Security Bot verification passed");
 
   roleSnapshots.delete(key);
+  persistSnapshots();
   return true;
 }
 
