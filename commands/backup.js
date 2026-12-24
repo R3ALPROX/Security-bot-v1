@@ -10,7 +10,7 @@ function stamp(s){return s?.capturedAt?new Date(s.capturedAt).toISOString():"emp
 module.exports={
  data:new SlashCommandBuilder()
   .setName("backup")
-  .setDescription("View, save, or restore VORHEX backups")
+  .setDescription("View, save, or restore Security Bot backups")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .addSubcommand(s=>s.setName("list").setDescription("Show available backup slots"))
   .addSubcommand(s=>s.setName("manual").setDescription("Save or replace the moderator-controlled MANUAL backup")
