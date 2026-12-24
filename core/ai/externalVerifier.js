@@ -7,7 +7,7 @@ const SECRET_KEY=/^(token|api[_-]?key|secret|authorization)$/i;
 
 function sanitize(value,depth=0){
   if(depth>5)return "[depth-limited]";
-  if(typeof value==="string")return value.replace(/(discord|bot|token|api[_-]?key|secret|authorization)\\s*[:=]\\s*[^\\s,;]+/gi,"$1=[redacted]").slice(0,12000);
+  if(typeof value==="string")return value.replace(/(discord|bot|token|api[_-]?key|secret|authorization)\s*[:=]\s*[^\s,;]+/gi,"$1=[redacted]").slice(0,12000);
   if(Array.isArray(value))return value.slice(0,50).map(v=>sanitize(v,depth+1));
   if(value&&typeof value==="object"){
     const out={};
@@ -23,7 +23,7 @@ function disabled(reason="External AI verification is unavailable"){
 
 function parseVerdict(text){
   const raw=String(text||"").trim();
-  const fenced=raw.replace(/^```(?:json)?\\s*/i,"").replace(/\\s*```$/i,"").trim();
+  const fenced=raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/i,"").trim();
   try{
     const parsed=JSON.parse(fenced);
     const verdict=String(parsed.verdict||"REVIEW").toUpperCase();
