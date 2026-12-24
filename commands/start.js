@@ -11,10 +11,10 @@ module.exports={
     if(!canManage(i))return i.reply({content:"Manage Server permission required.",ephemeral:true});
     const guild=i.guild;
     let ch=guild.channels.cache.find(c=>c.name===N.channels.logs&&c.type===ChannelType.GuildText);
-    if(!ch)ch=await guild.channels.create({name:N.channels.logs,type:ChannelType.GuildText,permissionOverwrites:[{id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]}],reason:`${N.product.name} automatic security initialization`});
+    if(!ch)ch=await guild.channels.create({name:N.channels.logs,type:ChannelType.GuildText,permissionOverwrites:[{id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ReadMessageHistory]}],reason:`${N.product.name} automatic security initialization`});
     const snap=snapshotGuild(guild);
     let canary=guild.channels.cache.find(c=>c.name===N.channels.canary&&c.type===ChannelType.GuildText);
-    if(!canary)canary=await guild.channels.create({name:N.channels.canary,type:ChannelType.GuildText,permissionOverwrites:[{id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]}],reason:"Automatic canary initialization"});
+    if(!canary)canary=await guild.channels.create({name:N.channels.canary,type:ChannelType.GuildText,permissionOverwrites:[{id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ReadMessageHistory]}],reason:"Automatic canary initialization"});
     updateGuildConfig(guild.id,{security:{initialized:true,enabled:true,logChannelId:ch.id},canary:{channelId:canary.id,marker:"SECURITY-CANARY"},organization:{product:N.product.name,ownerId:guild.ownerId}});
     started(guild,1);
     await ensureDashboard(guild);
