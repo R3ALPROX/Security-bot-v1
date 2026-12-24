@@ -1,4 +1,4 @@
-name: VORHEX Security Tests
+name: Security Bot Security Tests
 on:
   push:
     branches: [main]
